@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFL Analyst — Richie</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090b0e;--s1:#101318;--s2:#161b24;--s3:#1c2230;--b1:#232a38;--b2:#2d3648;--tx:#dde4f0;--mu:#5a6680;--fa:#2a3244;--gr:#22c55e;--gr2:#166534;--gr3:#052e16;--bl:#3b82f6;--bl2:#1d4ed8;--bl3:#0c1445;--am:#f59e0b;--am3:#2d1a00;--rd:#ef4444;--rd3:#2d0a0a;--tl:#14b8a6;--tl3:#042925;--pk:#e879f9;--pk3:#2d0a2d}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:14px;line-height:1.6}
+.hdr{background:var(--s1);border-bottom:1px solid var(--b1);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:58px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:baseline;gap:10px}
+.logo-m{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;color:var(--gr);line-height:1}
+.logo-s{font-size:11px;color:var(--mu);font-family:'DM Mono',monospace;letter-spacing:1px}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.last-r{font-family:'DM Mono',monospace;font-size:11px;color:var(--mu)}
+.run-btn{background:var(--gr);color:#000;border:none;padding:8px 22px;border-radius:6px;font-family:'DM Sans',sans-serif;font-weight:500;font-size:14px;cursor:pointer;transition:opacity .15s,transform .1s;letter-spacing:.3px}
+.run-btn:hover{opacity:.88}.run-btn:active{transform:scale(.97)}.run-btn:disabled{opacity:.3;cursor:not-allowed}
+.lay{display:flex;min-height:calc(100vh - 58px)}
+.side{width:270px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--b1);padding:20px 16px;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto}
+.cont{flex:1;padding:22px 26px;min-width:0}
+.slbl{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1px;color:var(--mu);margin-bottom:8px}
+.ssec{margin-bottom:20px}
+input[type=password],input[type=text],textarea{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:6px;color:var(--tx);font-family:'DM Mono',monospace;font-size:12px;padding:8px 10px;transition:border-color .15s;outline:none}
+input:focus,textarea:focus{border-color:var(--gr)}
+textarea{resize:vertical;line-height:1.7}
+.hint{font-size:11px;color:var(--mu);margin-top:4px;line-height:1.5}
+.src-list{display:flex;flex-direction:column;gap:0}
+.src-item{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--b1)}
+.src-item:last-child{border-bottom:none}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sdot.ok{background:var(--gr)}.sdot.err{background:var(--rd)}.sdot.idle{background:var(--mu)}.sdot.loading{background:var(--am);animation:pu 1s infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.3}}
+.sname{font-weight:500;flex:1}.sstat{font-size:11px;color:var(--mu);font-family:'DM Mono',monospace}
+.logb{background:var(--s2);border:1px solid var(--b1);border-radius:6px;padding:9px 11px;font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);max-height:200px;overflow-y:auto;line-height:1.9}
+.lok{color:var(--gr)}.lwarn{color:var(--am)}.lerr{color:var(--rd)}
+.dlnk{font-size:12px;color:var(--bl);cursor:pointer;background:none;border:none;padding:0;text-decoration:underline;font-family:'DM Sans',sans-serif}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.sc{background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:13px 15px}
+.sl{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.8px;color:var(--mu);margin-bottom:4px}
+.sv{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;line-height:1}
+.sv.g{color:var(--gr)}.sv.b{color:var(--bl)}.sv.a{color:var(--am)}.sv.t{color:var(--tl)}.sv.p{color:var(--pk)}
+.tabs{display:flex;gap:2px;margin-bottom:18px;border-bottom:1px solid var(--b1)}
+.tab{padding:9px 16px;font-size:13px;font-weight:500;color:var(--mu);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s;font-family:'DM Sans',sans-serif}
+.tab:hover{color:var(--tx)}.tab.active{color:var(--gr);border-bottom-color:var(--gr)}
+.panel{display:none}.panel.active{display:block}
+.fbar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.fb{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--mu);transition:all .15s;font-family:'DM Sans',sans-serif}
+.fb:hover,.fb.active{background:var(--s2);color:var(--tx);border-color:var(--b2)}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.st{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:1.5px}
+.cpill{font-size:11px;font-family:'DM Mono',monospace;padding:3px 10px;border-radius:20px;background:var(--s2);color:var(--mu);border:1px solid var(--b1)}
+.cpill.g{background:var(--gr3);color:var(--gr);border-color:var(--gr2)}
+.cpill.b{background:var(--bl3);color:var(--bl);border-color:var(--bl2)}
+.grid{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:16px 18px;transition:border-color .15s}
+.card:hover{border-color:var(--b2)}
+.card.hot{border-color:var(--gr2);background:linear-gradient(135deg,var(--s1) 0%,#071a0c 100%)}
+.card.fire{border-color:var(--gr)}
+.ch{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.cl{flex:1;min-width:0}
+.ctags{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px}
+.tag{font-size:10px;font-weight:500;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.4px}
+.tag.disposal{background:var(--bl3);color:var(--bl)}.tag.h2h{background:var(--gr3);color:var(--gr)}.tag.total{background:var(--am3);color:var(--am)}.tag.sgm{background:var(--tl3);color:var(--tl)}.tag.cross{background:var(--s3);color:var(--mu);border:1px solid var(--b1)}.tag.single{background:var(--s3);color:var(--mu);border:1px solid var(--b1)}.tag.pred{background:var(--pk3);color:var(--pk)}
+.ctitle{font-size:15px;font-weight:500;color:var(--tx);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cgame{font-size:12px;color:var(--mu)}
+.cstars{color:var(--gr);font-size:12px;letter-spacing:1px;margin-top:3px}
+.cr{text-align:right;flex-shrink:0}
+.obig{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--gr);letter-spacing:1px;line-height:1}
+.etag{font-family:'DM Mono',monospace;font-size:12px;color:var(--gr);margin-top:2px}
+.legs{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--b1);padding-top:10px}
+.lr{display:flex;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap}
+.li{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.li.disposal{background:var(--bl)}.li.h2h{background:var(--gr)}.li.total{background:var(--am)}
+.lp{font-weight:500;min-width:150px}.ll{font-family:'DM Mono',monospace;font-size:12px;color:var(--mu);min-width:100px}.le{font-family:'DM Mono',monospace;font-size:12px;color:var(--gr)}
+.cnote{font-size:12px;color:var(--mu);margin-top:8px;padding:7px 11px;background:var(--tl3);border-radius:6px;border-left:2px solid var(--tl);font-style:italic}
+.rsn{font-size:12px;color:var(--mu);margin-top:8px;line-height:1.6;padding-top:8px;border-top:1px solid var(--b1)}
+.probbar{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--b1)}
+.pblbl{font-size:11px;color:var(--mu);font-family:'DM Mono',monospace;min-width:80px}
+.pbtrack{flex:1;height:6px;background:var(--s3);border-radius:3px;overflow:hidden}
+.pbfill{height:100%;border-radius:3px;transition:width .6s ease}
+.pbval{font-size:11px;font-family:'DM Mono',monospace;color:var(--tx);min-width:36px;text-align:right}
+.conf-b{font-size:10px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:4px;font-weight:500;text-transform:uppercase}
+.conf-b.HIGH{background:var(--gr3);color:var(--gr)}.conf-b.MEDIUM{background:var(--am3);color:var(--am)}.conf-b.LOW{background:var(--s2);color:var(--mu)}
+.vtbl{width:100%;border-collapse:collapse;font-size:13px}
+.vtbl th{text-align:left;padding:7px 11px;font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.8px;color:var(--mu);border-bottom:1px solid var(--b1)}
+.vtbl td{padding:11px;border-bottom:1px solid var(--b1);vertical-align:top}
+.vtbl tr:hover td{background:var(--s2)}.vtbl tr:last-child td{border-bottom:none}
+.predcard{background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:16px 18px;margin-bottom:10px}
+.predcard.str{border-color:var(--gr2)}
+.pgame{font-size:15px;font-weight:500;margin-bottom:12px;color:var(--tx)}
+.pred-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.pbox{background:var(--s2);border-radius:8px;padding:12px;text-align:center}
+.pbox-l{font-size:11px;color:var(--mu);margin-bottom:4px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.5px}
+.pbox-v{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px}
+.pbox-v.g{color:var(--gr)}.pbox-v.b{color:var(--bl)}.pbox-v.a{color:var(--am)}
+.pplayers{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--b1);padding-top:12px}
+.pp{display:flex;align-items:center;gap:8px;font-size:13px}
+.pp-name{font-weight:500;min-width:160px}.pp-pred{font-family:'DM Mono',monospace;font-size:12px;color:var(--tl);min-width:80px}.pp-rsn{font-size:12px;color:var(--mu);flex:1}
+.empty{text-align:center;padding:50px 20px;color:var(--mu)}
+.ei{font-family:'Bebas Neue',sans-serif;font-size:44px;letter-spacing:3px;color:var(--fa);margin-bottom:10px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+@media(max-width:800px){.side{width:220px}.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:650px){.lay{flex-direction:column}.side{width:100%;height:auto;position:static}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="logo"><span class="logo-m">AFL Analyst</span><span class="logo-s">by Richie</span></div>
+  <div class="hdr-r">
+    <span class="last-r" id="lastRun">No scan run yet</span>
+    <button class="run-btn" id="runBtn" onclick="runScan()" disabled>▶ Full Analysis</button>
+  </div>
+</header>
+<div class="lay">
+<aside class="side">
+  <div class="ssec">
+    <div class="slbl">Anthropic API Key</div>
+    <input type="password" id="apiKey" placeholder="sk-ant-api03-..." oninput="saveK();chk()"/>
+    <div class="hint">Saved in your browser. Never shared.</div>
+  </div>
+  <div class="ssec">
+    <div class="slbl">Odds API Key <span style="color:var(--fa)">(optional)</span></div>
+    <input type="password" id="oddsKey" placeholder="Free at the-odds-api.com" oninput="saveOK();chk()"/>
+    <div class="hint">Auto-fetches live AFL odds when provided.</div>
+  </div>
+  <div class="ssec">
+    <div class="slbl" style="display:flex;justify-content:space-between;align-items:center">
+      Manual Odds / Notes
+      <button class="dlnk" onclick="loadDemo()">Load demo</button>
+    </div>
+    <textarea id="oddsInput" rows="5" placeholder="Player, Home vs Away, disposal, 27.5, 1.87&#10;Team, Home vs Away, h2h, -, 2.10&#10;Home vs Away, Home vs Away, total, 175.5, 1.90" oninput="chk()"></textarea>
+    <div class="hint" id="legHint"></div>
+  </div>
+  <div class="ssec">
+    <div class="slbl">Team News / Injuries</div>
+    <textarea id="newsInput" rows="4" placeholder="e.g. Oliver OUT (hamstring)&#10;Bontempelli Q (ankle)&#10;MCG, Fine conditions"></textarea>
+    <div class="hint">Paste team selections, injuries, weather. Claude will factor these in.</div>
+  </div>
+  <div class="ssec">
+    <div class="slbl">Data Sources</div>
+    <div class="src-list">
+      <div class="src-item"><div class="sdot idle" id="d-sq"></div><span class="sname">Squiggle</span><span class="sstat" id="s-sq">ready</span></div>
+      <div class="src-item"><div class="sdot idle" id="d-at"></div><span class="sname">AFL Tables</span><span class="sstat" id="s-at">ready</span></div>
+      <div class="src-item"><div class="sdot idle" id="d-fw"></div><span class="sname">Footywire</span><span class="sstat" id="s-fw">ready</span></div>
+      <div class="src-item"><div class="sdot idle" id="d-od"></div><span class="sname">Odds API</span><span class="sstat" id="s-od">ready</span></div>
+      <div class="src-item"><div class="sdot idle" id="d-cl"></div><span class="sname">Claude AI</span><span class="sstat" id="s-cl">ready</span></div>
+    </div>
+  </div>
+  <div class="ssec">
+    <div class="slbl">Scan Log</div>
+    <div class="logb" id="logBox">Waiting...</div>
+  </div>
+</aside>
+
+<main class="cont">
+  <div class="stats">
+    <div class="sc"><div class="sl">Games</div><div class="sv b" id="sG">—</div></div>
+    <div class="sc"><div class="sl">Legs Scanned</div><div class="sv b" id="sT">—</div></div>
+    <div class="sc"><div class="sl">Value Bets</div><div class="sv g" id="sV">—</div></div>
+    <div class="sc"><div class="sl">Best Single Edge</div><div class="sv a" id="sB">—</div></div>
+    <div class="sc"><div class="sl">Best Multi</div><div class="sv t" id="sM">—</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="sw('predictions',this)">Game Predictions</button>
+    <button class="tab" onclick="sw('singles',this)">Value Singles</button>
+    <button class="tab" onclick="sw('multis',this)">Multis</button>
+    <button class="tab" onclick="sw('players',this)">Player Disposals</button>
+    <button class="tab" onclick="sw('all',this)">All Legs</button>
+  </div>
+
+  <!-- PREDICTIONS -->
+  <div class="panel active" id="panel-predictions">
+    <div class="sh"><span class="st">Full Game Predictions</span><span class="cpill b" id="predCount">0 games</span></div>
+    <div id="predGrid"><div class="empty"><div class="ei">AFL</div><p>Run analysis to see full game predictions</p></div></div>
+  </div>
+
+  <!-- SINGLES -->
+  <div class="panel" id="panel-singles">
+    <div class="fbar">
+      <button class="fb active" onclick="fS('ALL',this)">All</button>
+      <button class="fb" onclick="fS('disposal',this)">Disposals</button>
+      <button class="fb" onclick="fS('h2h',this)">Head to head</button>
+      <button class="fb" onclick="fS('total',this)">Totals</button>
+      <button class="fb" onclick="fS('HIGH',this)">High confidence</button>
+    </div>
+    <div class="sh"><span class="st">Value Singles</span><span class="cpill g" id="singCount">0 found</span></div>
+    <div class="grid" id="singGrid"><div class="empty"><div class="ei">AFL</div><p>Run analysis to see value singles</p></div></div>
+  </div>
+
+  <!-- MULTIS -->
+  <div class="panel" id="panel-multis">
+    <div class="fbar">
+      <button class="fb active" onclick="fM('ALL',this)">All</button>
+      <button class="fb" onclick="fM('SGM',this)">Same game</button>
+      <button class="fb" onclick="fM('CROSS',this)">Cross game</button>
+      <button class="fb" onclick="fM('5',this)">5 stars only</button>
+    </div>
+    <div class="sh"><span class="st">Suggested Multis</span><span class="cpill g" id="mulCount">0 found</span></div>
+    <div class="grid" id="mulGrid"><div class="empty"><div class="ei">AFL</div><p>Run analysis to see multi suggestions</p></div></div>
+  </div>
+
+  <!-- PLAYERS -->
+  <div class="panel" id="panel-players">
+    <div class="sh"><span class="st">Player Disposal Predictions</span><span class="cpill b" id="playCount">0 players</span></div>
+    <div id="playGrid"><div class="empty"><div class="ei">AFL</div><p>Run analysis to see player disposal predictions</p></div></div>
+  </div>
+
+  <!-- ALL LEGS -->
+  <div class="panel" id="panel-all">
+    <div class="sh"><span class="st">All Value Legs</span><span class="cpill b" id="allCount">0 found</span></div>
+    <table class="vtbl">
+      <thead><tr><th>Player/Team</th><th>Market</th><th>Game</th><th>Line</th><th>Odds</th><th>Our Prob</th><th>Edge</th><th>Conf</th><th>Reasoning</th></tr></thead>
+      <tbody id="allBody"><tr><td colspan="9" style="text-align:center;padding:40px;color:var(--mu)">Run analysis first</td></tr></tbody>
+    </table>
+  </div>
+</main>
+</div>
+
+<script>
+// ── STATE ──
+let allSingles=[],allMultis=[],allLegs=[],allPreds=[],allPlayerPreds=[];
+let sfilt='ALL',mfilt='ALL';
+const PROXY='https://corsproxy.io/?';
+
+// ── INIT ──
+window.addEventListener('load',()=>{
+  const k=localStorage.getItem('afl_k'); const ok=localStorage.getItem('afl_ok');
+  if(k) document.getElementById('apiKey').value=k;
+  if(ok) document.getElementById('oddsKey').value=ok;
+  chk();
+});
+function saveK(){localStorage.setItem('afl_k',document.getElementById('apiKey').value.trim())}
+function saveOK(){localStorage.setItem('afl_ok',document.getElementById('oddsKey').value.trim())}
+function chk(){
+  const k=document.getElementById('apiKey').value.trim();
+  const o=document.getElementById('oddsInput').value.trim();
+  const legs=parseOdds(o);
+  document.getElementById('legHint').textContent=legs.length?`${legs.length} legs detected`:'';
+  document.getElementById('runBtn').disabled=!k;
+}
+function sw(n,b){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); b.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+}
+function fS(f,b){sfilt=f;document.querySelectorAll('#panel-singles .fb').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderSingles()}
+function fM(f,b){mfilt=f;document.querySelectorAll('#panel-multis .fb').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderMultis()}
+function src(id,st,msg){document.getElementById('d-'+id).className='sdot '+st;document.getElementById('s-'+id).textContent=msg}
+function log(m,c=''){const b=document.getElementById('logBox');const d=document.createElement('div');if(c)d.className=c;d.textContent=m;b.appendChild(d);b.scrollTop=b.scrollHeight}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function stars(n){return'★'.repeat(n)+'☆'.repeat(5-n)}
+function calcOdds(legs){return Math.round(legs.reduce((a,l)=>a*l.over_odds,1)*100)/100}
+function rateM(e,n){const s=e/n;return s>=10?5:s>=7?4:s>=5?3:s>=3?2:1}
+
+// ── PARSE MANUAL ODDS ──
+function parseOdds(text){
+  const legs=[];
+  for(const line of text.split('\n').map(l=>l.trim()).filter(l=>l)){
+    const p=line.split(',').map(x=>x.trim());
+    if(p.length<5)continue;
+    const odds=parseFloat(p[4]); const lv=p[3]==='-'?null:parseFloat(p[3]);
+    if(isNaN(odds))continue;
+    const pts=p[1].split(' vs ');
+    legs.push({player:p[0],team:pts[0].trim(),opponent:(pts[1]||'').trim(),
+      game_id:p[1].toLowerCase().replace(/\W/g,'_'),game_label:p[1].trim(),
+      market:p[2].toLowerCase().trim(),line:lv,over_odds:odds,
+      implied_prob:Math.round(1/odds*1000)/10});
+  }
+  return legs;
+}
+
+function loadDemo(){
+  document.getElementById('oddsInput').value=`Marcus Bontempelli, Western Bulldogs vs Melbourne, disposal, 27.5, 1.87
+Clayton Oliver, Melbourne vs Western Bulldogs, disposal, 28.5, 1.90
+Christian Petracca, Melbourne vs Western Bulldogs, disposal, 25.5, 1.95
+Western Bulldogs, Western Bulldogs vs Melbourne, h2h, -, 2.10
+Melbourne, Western Bulldogs vs Melbourne, h2h, -, 1.75
+Western Bulldogs vs Melbourne, Western Bulldogs vs Melbourne, total, 178.5, 1.90
+Nick Daicos, Collingwood vs Richmond, disposal, 29.5, 1.80
+Tom Mitchell, Collingwood vs Richmond, disposal, 24.5, 1.92
+Collingwood, Collingwood vs Richmond, h2h, -, 1.55
+Collingwood vs Richmond, Collingwood vs Richmond, total, 165.5, 1.90
+Matt Rowell, Gold Coast vs Brisbane, disposal, 22.5, 2.05
+Noah Anderson, Gold Coast vs Brisbane, disposal, 24.5, 1.92
+Brisbane, Gold Coast vs Brisbane, h2h, -, 1.65
+Andrew Brayshaw, Fremantle vs West Coast, disposal, 30.5, 1.75
+Fremantle, Fremantle vs West Coast, h2h, -, 1.45
+Fremantle vs West Coast, Fremantle vs West Coast, total, 162.5, 1.90
+Jordan Dawson, Adelaide vs Port Adelaide, disposal, 26.5, 1.88
+Zak Butters, Port Adelaide vs Adelaide, disposal, 24.5, 1.93
+Adelaide, Adelaide vs Port Adelaide, h2h, -, 1.95
+Adelaide vs Port Adelaide, Adelaide vs Port Adelaide, total, 170.5, 1.90`;
+  document.getElementById('newsInput').value=`Oliver Q (ankle), Petracca fully fit
+Bontempelli in superb form, no injury concerns
+Marvel Stadium, forecast fine`;
+  chk();
+}
+
+// ── DATA FETCHING ──
+async function fetchSquiggle(){
+  src('sq','loading','fetching...');
+  try{
+    const r=await fetch(PROXY+'https://api.squiggle.com.au/?q=games;year=2025');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const games=(d.games||[]).filter(g=>!g.complete||g.complete<100);
+    src('sq','ok',games.length+' upcoming');
+    log('Squiggle: '+games.length+' games','lok');
+    return d.games||[];
+  }catch(e){
+    // Try without proxy
+    try{
+      const r=await fetch('https://api.squiggle.com.au/?q=games;year=2025');
+      const d=await r.json();
+      src('sq','ok',(d.games||[]).length+' games');
+      log('Squiggle: '+(d.games||[]).length+' games','lok');
+      return d.games||[];
+    }catch(e2){
+      src('sq','err','unavailable');
+      log('Squiggle unavailable — Claude using own knowledge','lwarn');
+      return[];
+    }
+  }
+}
+
+async function fetchTeamStats(){
+  src('fw','loading','fetching...');
+  try{
+    // Footywire team stats
+    const r=await fetch(PROXY+'https://www.footywire.com/afl/footy/ft_team_stats?year=2025&sid=CD&stats=T&type=totals');
+    if(!r.ok)throw new Error(r.status);
+    const html=await r.text();
+    src('fw','ok','fetched');
+    log('Footywire: team stats loaded','lok');
+    return parseFootywire(html);
+  }catch(e){
+    src('fw','err','unavailable');
+    log('Footywire unavailable','lwarn');
+    return{};
+  }
+}
+
+function parseFootywire(html){
+  // Extract basic team stats from Footywire HTML
+  const stats={};
+  try{
+    const rows=html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi)||[];
+    for(const row of rows){
+      const cells=row.match(/<td[^>]*>([\s\S]*?)<\/td>/gi)||[];
+      if(cells.length>5){
+        const name=cells[0].replace(/<[^>]+>/g,'').trim();
+        const pts=parseFloat((cells[5]||'').replace(/<[^>]+>/g,''));
+        if(name&&!isNaN(pts)) stats[name]={avgScore:pts};
+      }
+    }
+  }catch(e){}
+  return stats;
+}
+
+async function fetchPlayerStats(playerName){
+  try{
+    const[first,...lparts]=playerName.split(' ');
+    const last=lparts.join('_');
+    const initial=last[0]?.toUpperCase()||'A';
+    const url=`https://afltables.com/afl/stats/players/${initial}/${first}_${last}.html`;
+    const r=await fetch(PROXY+url);
+    if(!r.ok)throw new Error(r.status);
+    const html=await r.text();
+    return parsePlayerStats(html,playerName);
+  }catch(e){
+    return null;
+  }
+}
+
+function parsePlayerStats(html,name){
+  const stats={name,games:[],avgDisposals:0,last5:[],vsTeams:{}};
+  try{
+    const rows=html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi)||[];
+    for(const row of rows){
+      const cells=row.match(/<td[^>]*>([\s\S]*?)<\/td>/gi)||[];
+      if(cells.length>=12){
+        const getText=c=>c.replace(/<[^>]+>/g,'').trim();
+        const opp=getText(cells[3]||'');
+        const dispText=getText(cells[9]||'');
+        const disp=parseInt(dispText);
+        if(!isNaN(disp)&&disp>0&&opp){
+          stats.games.push({opp,disp});
+          if(!stats.vsTeams[opp]) stats.vsTeams[opp]=[];
+          stats.vsTeams[opp].push(disp);
+        }
+      }
+    }
+    if(stats.games.length>0){
+      const recent=stats.games.slice(-10).map(g=>g.disp);
+      stats.avgDisposals=Math.round(recent.reduce((a,b)=>a+b,0)/recent.length*10)/10;
+      stats.last5=stats.games.slice(-5).map(g=>g.disp);
+    }
+  }catch(e){}
+  return stats;
+}
+
+async function fetchLiveOdds(oddsKey){
+  src('od','loading','fetching...');
+  const baseUrl=`https://api.the-odds-api.com/v4/sports/aussierules_afl/odds/?apiKey=${oddsKey}&regions=au&markets=h2h,player_disposals,totals&oddsFormat=decimal`;
+  const proxies=['https://corsproxy.io/?','https://api.allorigins.win/raw?url=',''];
+  let r=null;
+  for(const proxy of proxies){
+    try{
+      const url=proxy?proxy+encodeURIComponent(baseUrl):baseUrl;
+      const resp=await fetch(url,{signal:AbortSignal.timeout(8000)});
+      if(resp.ok){r=resp;break;}
+    }catch(e){continue;}
+  }
+  try{
+    if(!r)throw new Error('All proxies failed');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    const legs=[];
+    for(const game of data){
+      const home=game.home_team,away=game.away_team,gid=game.id,label=`${home} vs ${away}`;
+      for(const bk of game.bookmakers||[]){
+        for(const mkt of bk.markets||[]){
+          if(mkt.key==='h2h'){
+            for(const o of mkt.outcomes||[])
+              legs.push({player:o.name,team:o.name,opponent:o.name===home?away:home,game_id:gid,game_label:label,market:'h2h',line:null,over_odds:o.price,implied_prob:Math.round(1/o.price*1000)/10});
+          }else if(mkt.key==='player_disposals'){
+            for(const o of mkt.outcomes||[])
+              if(o.name==='Over')legs.push({player:o.description,team:home,opponent:away,game_id:gid,game_label:label,market:'disposal',line:o.point,over_odds:o.price,implied_prob:Math.round(1/o.price*1000)/10});
+          }else if(mkt.key==='totals'){
+            for(const o of mkt.outcomes||[])
+              if(o.name==='Over')legs.push({player:`${label} Over`,team:home,opponent:away,game_id:gid,game_label:label,market:'total',line:o.point,over_odds:o.price,implied_prob:Math.round(1/o.price*1000)/10});
+          }
+        }
+      }
+    }
+    src('od','ok',legs.length+' legs');
+    log('Odds API: '+legs.length+' legs','lok');
+    return legs;
+  }catch(e){
+    src('od','err',e.message.slice(0,25));
+    log('Odds API: '+e.message,'lwarn');
+    return[];
+  }
+}
+
+// ── CLAUDE ──
+async function callClaude(apiKey,prompt,maxTok=600){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:maxTok,messages:[{role:'user',content:prompt}]})
+  });
+  if(!r.ok){const e=await r.text();throw new Error(r.status+': '+e.slice(0,80))}
+  const d=await r.json();
+  return d.content[0].text.replace(/```json|```/g,'').trim();
+}
+
+// ── GAME PREDICTION PROMPT ──
+function buildGamePrompt(game,squiggleData,teamStats,newsText){
+  const sq=squiggleData?`Squiggle model: ${squiggleData}`:'No Squiggle data.';
+  const news=newsText?`Team news/injuries: ${newsText}`:'No team news provided.';
+  const hStats=teamStats[game.home]?`${game.home} avg score: ${teamStats[game.home].avgScore}`:'';
+  const aStats=teamStats[game.away]?`${game.away} avg score: ${teamStats[game.away].avgScore}`:'';
+
+  return `You are an elite AFL analyst with access to all historical data. Provide a comprehensive prediction for this game.
+
+Game: ${game.home} vs ${game.away} (Round ${game.round||'?'}, ${game.venue||'TBC'})
+${sq}
+${hStats} | ${aStats}
+${news}
+
+Provide a FULL analysis covering:
+1. Head to head prediction (who wins, margin, confidence)
+2. Total points prediction (estimated combined score)  
+3. Key player disposal predictions (name the 3-4 players most likely to have big disposal games and predict their count)
+4. Scoring prediction (how do you see each team scoring — inside 50s, conversion etc)
+5. Key factors (weather, form, matchups, injuries, historical H2H)
+6. Any value betting angles you can identify
+
+Reply ONLY in this JSON format:
+{
+  "winner": "Team Name",
+  "winner_prob": NUMBER,
+  "margin": NUMBER,
+  "home_score": NUMBER,
+  "away_score": NUMBER,
+  "total_points": NUMBER,
+  "confidence": "HIGH|MEDIUM|LOW",
+  "key_factors": "2-3 sentences on why",
+  "player_picks": [
+    {"name":"Player Name","team":"Team","predicted_disposals":NUMBER,"reasoning":"brief"},
+    {"name":"Player Name","team":"Team","predicted_disposals":NUMBER,"reasoning":"brief"},
+    {"name":"Player Name","team":"Team","predicted_disposals":NUMBER,"reasoning":"brief"}
+  ],
+  "betting_angles": "2-3 sentences on where the value is",
+  "summary": "2-3 sentence overall match summary"
+}`;
+}
+
+// ── LEG ANALYSIS PROMPT ──
+function buildLegPrompt(leg,playerStats,squiggleCtx,newsText){
+  const news=newsText?`\nTeam news: ${newsText}`:'';
+  const sq=squiggleCtx?`\nSquiggle: ${squiggleCtx}`:'';
+
+  let statBlock='';
+  if(playerStats&&playerStats.games.length>0){
+    const vsOpp=playerStats.vsTeams[leg.opponent]||[];
+    const vsAvg=vsOpp.length?Math.round(vsOpp.reduce((a,b)=>a+b,0)/vsOpp.length*10)/10:'N/A';
+    statBlock=`\nAFL Tables data for ${leg.player}:
+- Season avg disposals (last 10): ${playerStats.avgDisposals}
+- Last 5 games: ${playerStats.last5.join(', ')}
+- vs ${leg.opponent} history (${vsOpp.length} games): avg ${vsAvg} — scores: ${vsOpp.slice(-5).join(', ')||'no data'}`;
+  }
+
+  if(leg.market==='disposal') return `Expert AFL disposal betting analyst. Full data-driven assessment.
+Player: ${leg.player} | Game: ${leg.game_label} | Line: ${leg.line}+ disposals | Odds: $${leg.over_odds} | Implied: ${leg.implied_prob}%${statBlock}${sq}${news}
+Using ALL available data: player role, disposal average, form, matchup history, opposition defensive structure, ground, conditions.
+Reply ONLY valid JSON: {"estimated_prob":NUMBER,"edge":NUMBER,"confidence":"HIGH|MEDIUM|LOW","verdict":"VALUE|SKIP","predicted_disposals":NUMBER,"reasoning":"3 sentences with specific data points"}`;
+
+  if(leg.market==='h2h') return `Expert AFL head to head analyst. Full data assessment.
+Team: ${leg.player} | Game: ${leg.game_label} | Odds: $${leg.over_odds} | Implied: ${leg.implied_prob}%${sq}${news}
+Using: current season form, home/away record, H2H history last 5 meetings, team injury situation, key matchups.
+Reply ONLY valid JSON: {"estimated_prob":NUMBER,"edge":NUMBER,"confidence":"HIGH|MEDIUM|LOW","verdict":"VALUE|SKIP","reasoning":"3 sentences with specific data points"}`;
+
+  if(leg.market==='total') return `Expert AFL total points analyst. Full data assessment.
+Game: ${leg.game_label} | Over line: ${leg.line} pts | Odds: $${leg.over_odds} | Implied: ${leg.implied_prob}%${sq}${news}
+Using: both teams avg scores, scoring rates, pace, ground size, weather, H2H scoring history, current defensive form.
+Reply ONLY valid JSON: {"estimated_prob":NUMBER,"edge":NUMBER,"confidence":"HIGH|MEDIUM|LOW","verdict":"VALUE|SKIP","predicted_total":NUMBER,"reasoning":"3 sentences with specific data points"}`;
+  return '';
+}
+
+// ── COMBOS ──
+function getCombos(arr,k){if(k===1)return arr.map(x=>[x]);const res=[];for(let i=0;i<=arr.length-k;i++)for(const r of getCombos(arr.slice(i+1),k-1))res.push([arr[i],...r]);return res}
+
+function buildMultis(vLegs){
+  const multis=[];
+  const byGame={};
+  for(const l of vLegs) byGame[l.game_id]=(byGame[l.game_id]||[]).concat(l);
+  for(const gLegs of Object.values(byGame)){
+    if(gLegs.length<2)continue;
+    for(let sz=2;sz<=Math.min(4,gLegs.length);sz++){
+      for(const combo of getCombos(gLegs,sz)){
+        const te=combo.reduce((a,l)=>a+(l.edge||0),0);
+        const allDis=combo.every(l=>l.market==='disposal');
+        const bonus=allDis?2.5:0;
+        multis.push({type:'SGM',game:combo[0].game_label,legs:combo,combined_odds:calcOdds(combo),total_edge:Math.round((te+bonus)*10)/10,corr_note:allDis?'All disposal legs — likely positively correlated. Bookies often underprice this.':'',rating:rateM(te+bonus,combo.length),markets:[...new Set(combo.map(l=>l.market))]});
+      }
+    }
+  }
+  const best={};
+  for(const l of vLegs) if(!best[l.game_id]||l.edge>best[l.game_id].edge) best[l.game_id]=l;
+  const pool=Object.values(best);
+  for(let sz=2;sz<=Math.min(5,pool.length);sz++){
+    for(const combo of getCombos(pool,sz)){
+      if(new Set(combo.map(l=>l.game_id)).size!==combo.length)continue;
+      const te=combo.reduce((a,l)=>a+(l.edge||0),0);
+      multis.push({type:'CROSS-GAME',game:'Multiple games',legs:combo,combined_odds:calcOdds(combo),total_edge:Math.round(te*10)/10,corr_note:'',rating:rateM(te,combo.length),markets:[...new Set(combo.map(l=>l.market))]});
+    }
+  }
+  return multis.sort((a,b)=>b.total_edge-a.total_edge);
+}
+
+// ── MAIN SCAN ──
+async function runScan(){
+  const apiKey=document.getElementById('apiKey').value.trim();
+  const oddsKey=document.getElementById('oddsKey').value.trim();
+  const newsText=document.getElementById('newsInput').value.trim();
+
+  document.getElementById('logBox').innerHTML='';
+  document.getElementById('runBtn').disabled=true;
+  allSingles=[];allMultis=[];allLegs=[];allPreds=[];allPlayerPreds=[];
+
+  log('Starting full AFL analysis...');
+
+  // 1. Squiggle
+  const sqGames=await fetchSquiggle();
+  const sqMap={};
+  for(const g of sqGames){
+    const k=`${g.hteam} vs ${g.ateam}`.toLowerCase();
+    sqMap[k]=`Win prob: ${g.hteam} ${g.hconfidence||'?'}% | Projected: ${g.hteam} ${g.hscore||'?'} — ${g.ateam} ${g.ascore||'?'} | Margin: ${g.hteam} by ${Math.round((g.hscore||0)-(g.ascore||0))}`;
+  }
+
+  // 2. Team stats
+  const teamStats=await fetchTeamStats();
+
+  // 3. Get legs
+  let legs=[];
+  if(oddsKey){legs=await fetchLiveOdds(oddsKey);}
+  if(!legs.length){
+    src('od','idle','manual');
+    legs=parseOdds(document.getElementById('oddsInput').value);
+    log(`Manual: ${legs.length} legs`);
+  }
+
+  // 4. Extract unique games
+  const gameMap={};
+  for(const l of legs){
+    if(!gameMap[l.game_id]) gameMap[l.game_id]={home:l.team,away:l.opponent,game_label:l.game_label,game_id:l.game_id,round:'',venue:''};
+  }
+  // Also add games from Squiggle not in odds
+  for(const g of sqGames.slice(0,9)){
+    const gid=(g.hteam+'_vs_'+g.ateam).toLowerCase().replace(/\W/g,'_');
+    if(!gameMap[gid]) gameMap[gid]={home:g.hteam,away:g.ateam,game_label:`${g.hteam} vs ${g.ateam}`,game_id:gid,round:g.round,venue:g.venue};
+  }
+  const games=Object.values(gameMap);
+  document.getElementById('sG').textContent=games.length;
+  document.getElementById('sT').textContent=legs.length;
+  log(`Found ${games.length} games, ${legs.length} legs`);
+
+  // 5. Game predictions
+  src('cl','loading','predicting games...');
+  log('Generating full game predictions...');
+  for(const game of games.slice(0,9)){
+    log(`  Predicting ${game.game_label}...`);
+    const sqCtx=sqMap[game.game_label.toLowerCase()]||null;
+    try{
+      const txt=await callClaude(apiKey,buildGamePrompt(game,sqCtx,teamStats,newsText),700);
+      let parsed;
+      try{parsed=JSON.parse(txt)}catch(e){const m=txt.match(/\{[\s\S]*\}/);if(m)parsed=JSON.parse(m[0]);else throw e}
+      allPreds.push({...game,...parsed});
+      // Collect player picks
+      for(const pp of parsed.player_picks||[]) allPlayerPreds.push({...pp,game:game.game_label});
+      log(`  ${game.home} vs ${game.away}: ${parsed.winner} by ${parsed.margin}pts`,'lok');
+    }catch(e){log(`  Failed: ${e.message.slice(0,50)}`,'lwarn')}
+    await sleep(600);
+  }
+
+  // 6. Score each betting leg
+  if(legs.length>0){
+    log(`\nAnalysing ${legs.length} betting legs...`);
+    const vLegs=[];
+    const playerCache={};
+
+    for(let i=0;i<legs.length;i++){
+      const leg=legs[i];
+      log(`(${i+1}/${legs.length}) ${leg.market.toUpperCase()}: ${leg.player}...`);
+
+      // Fetch player stats from AFL Tables for disposal legs
+      let pStats=null;
+      if(leg.market==='disposal'){
+        if(!playerCache[leg.player]){
+          src('at','loading','fetching '+leg.player.split(' ')[1]||leg.player+'...');
+          playerCache[leg.player]=await fetchPlayerStats(leg.player);
+          if(playerCache[leg.player]?.games?.length>0) log(`  AFL Tables: ${playerCache[leg.player].games.length} games found`,'lok');
+        }
+        pStats=playerCache[leg.player];
+      }
+
+      const sqCtx=sqMap[leg.game_label.toLowerCase()]||null;
+      const prompt=buildLegPrompt(leg,pStats,sqCtx,newsText);
+      if(!prompt){log('  Unknown market, skip');continue}
+
+      let ok=false,att=0;
+      while(att<2&&!ok){
+        try{
+          const txt=await callClaude(apiKey,prompt,450);
+          let parsed;
+          try{parsed=JSON.parse(txt)}catch(e){const m=txt.match(/\{[\s\S]*?\}/);if(m)parsed=JSON.parse(m[0]);else throw new Error('Bad JSON')}
+          leg.estimated_prob=parsed.estimated_prob||leg.implied_prob;
+          leg.edge=Math.round((parsed.edge||0)*10)/10;
+          leg.confidence=parsed.confidence||'LOW';
+          leg.verdict=parsed.verdict||'SKIP';
+          leg.reasoning=parsed.reasoning||'';
+          leg.predicted_disposals=parsed.predicted_disposals||null;
+          leg.predicted_total=parsed.predicted_total||null;
+          if(leg.edge>=5&&leg.verdict==='VALUE'){vLegs.push(leg);log(`  VALUE +${leg.edge}% [${leg.confidence}]`,'lok')}
+          else log(`  Skip (${leg.edge>0?'+':''}${leg.edge}%)`);
+          ok=true;
+        }catch(e){
+          att++;
+          if(att<2){log(`  Retry...`,'lwarn');await sleep(1500)}
+          else{log(`  Failed: ${e.message.slice(0,50)}`,'lerr');leg.edge=0;leg.confidence='LOW';leg.verdict='SKIP';leg.reasoning=''}
+        }
+      }
+      await sleep(500);
+    }
+
+    src('at','ok','complete');
+    allLegs=vLegs;
+    allSingles=[...vLegs].sort((a,b)=>b.edge-a.edge);
+    allMultis=buildMultis(vLegs);
+    log(`\n${vLegs.length} value legs, ${allMultis.length} multis`,'lok');
+  }
+
+  src('cl','ok','done');
+
+  // 7. Stats
+  document.getElementById('sV').textContent=allSingles.length;
+  document.getElementById('sB').textContent=allSingles.length?`+${allSingles[0].edge}%`:'—';
+  document.getElementById('sM').textContent=allMultis.length?`$${allMultis[0].combined_odds}`:'—';
+  document.getElementById('lastRun').textContent=`Last scan: ${new Date().toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`;
+
+  renderPredictions();
+  renderSingles();
+  renderMultis();
+  renderPlayers();
+  renderAll();
+  document.getElementById('runBtn').disabled=false;
+  log(`Analysis complete!`,'lok');
+}
+
+// ── RENDERERS ──
+function renderPredictions(){
+  document.getElementById('predCount').textContent=`${allPreds.length} games`;
+  const g=document.getElementById('predGrid');
+  if(!allPreds.length){g.innerHTML='<div class="empty"><div class="ei">AFL</div><p>No predictions yet</p></div>';return}
+  g.innerHTML=allPreds.map(p=>{
+    const hot=p.confidence==='HIGH'?'str':'';
+    const winProb=p.winner_prob||'?';
+    const ppHtml=(p.player_picks||[]).map(pp=>`<div class="pp"><span class="pp-name">${pp.name}</span><span class="pp-pred">${pp.predicted_disposals} disp</span><span class="pp-rsn">${pp.reasoning}</span></div>`).join('');
+    return `<div class="predcard ${hot}">
+      <div class="pgame">${p.game_label}</div>
+      <div class="pred-grid">
+        <div class="pbox"><div class="pbox-l">Predicted winner</div><div class="pbox-v g" style="font-size:16px;font-family:'DM Sans',sans-serif;font-weight:500">${p.winner||'?'}</div></div>
+        <div class="pbox"><div class="pbox-l">Margin</div><div class="pbox-v a">${p.margin||'?'} pts</div></div>
+        <div class="pbox"><div class="pbox-l">Total points</div><div class="pbox-v b">${p.total_points||'?'}</div></div>
+        <div class="pbox"><div class="pbox-l">Score</div><div class="pbox-v" style="font-size:16px;font-family:'DM Mono',monospace;color:var(--tx)">${p.home_score||'?'} — ${p.away_score||'?'}</div></div>
+        <div class="pbox"><div class="pbox-l">Win prob</div><div class="pbox-v t">${winProb}%</div></div>
+        <div class="pbox"><div class="pbox-l">Confidence</div><div class="pbox-v" style="font-size:16px"><span class="conf-b ${p.confidence||'LOW'}">${p.confidence||'?'}</span></div></div>
+      </div>
+      <div style="font-size:13px;color:var(--mu);margin-bottom:10px;line-height:1.6">${p.key_factors||''}</div>
+      ${ppHtml?`<div style="margin-top:10px"><div class="slbl" style="margin-bottom:8px">Key player disposal picks</div><div class="pplayers">${ppHtml}</div></div>`:''}
+      ${p.betting_angles?`<div class="cnote" style="margin-top:10px">${p.betting_angles}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderSingles(){
+  let list=allSingles;
+  if(sfilt!=='ALL'&&sfilt!=='HIGH') list=list.filter(l=>l.market===sfilt);
+  if(sfilt==='HIGH') list=list.filter(l=>l.confidence==='HIGH');
+  document.getElementById('singCount').textContent=`${list.length} found`;
+  const g=document.getElementById('singGrid');
+  if(!list.length){g.innerHTML='<div class="empty"><div class="ei">AFL</div><p>No value singles found</p></div>';return}
+  g.innerHTML=list.map(l=>{
+    const hot=l.edge>=10?'fire':l.edge>=7?'hot':'';
+    const lineStr=l.market==='disposal'?`${l.line}+ disposals`:l.market==='h2h'?'Win':l.line+'+ total pts';
+    const predStr=l.predicted_disposals?`<span style="font-size:12px;color:var(--tl);font-family:'DM Mono',monospace;margin-left:8px">pred: ${l.predicted_disposals} disp</span>`:l.predicted_total?`<span style="font-size:12px;color:var(--tl);font-family:'DM Mono',monospace;margin-left:8px">pred total: ${l.predicted_total}</span>`:'';
+    const barW=Math.min(100,Math.round(l.estimated_prob||0));
+    const barColor=l.estimated_prob>60?'var(--gr)':l.estimated_prob>50?'var(--am)':'var(--rd)';
+    return `<div class="card ${hot}">
+      <div class="ch">
+        <div class="cl">
+          <div class="ctags"><span class="tag ${l.market}">${l.market}</span><span class="tag single">SINGLE</span></div>
+          <div class="ctitle">${l.player}${predStr}</div>
+          <div class="cgame">${l.game_label}</div>
+          <div class="cstars">${stars(Math.min(5,Math.max(1,Math.round(l.edge/3))))}</div>
+        </div>
+        <div class="cr">
+          <div class="obig">$${l.over_odds}</div>
+          <div class="etag">+${l.edge}% edge</div>
+          <div style="font-size:11px;color:var(--mu);margin-top:3px;font-family:'DM Mono',monospace">${lineStr}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span class="conf-b ${l.confidence}">${l.confidence} CONFIDENCE</span>
+        <span style="font-size:11px;color:var(--mu);font-family:'DM Mono',monospace">our prob: ${l.estimated_prob}% vs implied ${l.implied_prob}%</span>
+      </div>
+      <div class="probbar">
+        <span class="pblbl">Our prob</span>
+        <div class="pbtrack"><div class="pbfill" style="width:${barW}%;background:${barColor}"></div></div>
+        <span class="pbval">${l.estimated_prob}%</span>
+      </div>
+      <div class="rsn">${l.reasoning}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMultis(){
+  let list=allMultis;
+  if(mfilt==='SGM') list=list.filter(m=>m.type==='SGM');
+  else if(mfilt==='CROSS') list=list.filter(m=>m.type==='CROSS-GAME');
+  else if(mfilt==='5') list=list.filter(m=>m.rating===5);
+  document.getElementById('mulCount').textContent=`${list.length} found`;
+  const g=document.getElementById('mulGrid');
+  if(!list.length){g.innerHTML='<div class="empty"><div class="ei">AFL</div><p>No multis match this filter</p></div>';return}
+  g.innerHTML=list.slice(0,25).map(m=>{
+    const hot=m.rating>=4?'hot':'';
+    const mktTags=[...new Set(m.legs.map(l=>l.market))].map(mk=>`<span class="tag ${mk}">${mk}</span>`).join('');
+    const typeTag=`<span class="tag ${m.type==='SGM'?'sgm':'cross'}">${m.type}</span>`;
+    const legsHtml=m.legs.map(l=>{
+      const ls=l.market==='disposal'?`${l.line}+ disp`:l.market==='h2h'?'Win':`${l.line}+ pts`;
+      return `<div class="lr"><div class="li ${l.market}"></div><div class="lp">${l.player}</div><div class="ll">${ls} @ $${l.over_odds}</div><div class="le">+${l.edge}%</div></div>`;
+    }).join('');
+    return `<div class="card ${hot}">
+      <div class="ch">
+        <div class="cl">
+          <div class="ctags">${typeTag}${mktTags}</div>
+          <div class="ctitle">${m.type==='SGM'?m.game:m.legs.map(l=>l.team).join(' + ')}</div>
+          <div class="cgame">${m.type==='CROSS-GAME'?m.legs.map(l=>l.game_label).join(' · '):m.game}</div>
+          <div class="cstars">${stars(m.rating)}</div>
+        </div>
+        <div class="cr"><div class="obig">$${m.combined_odds}</div><div class="etag">+${m.total_edge}% edge</div><div style="font-size:11px;color:var(--mu);margin-top:3px;font-family:'DM Mono',monospace">${m.legs.length} legs</div></div>
+      </div>
+      <div class="legs">${legsHtml}</div>
+      ${m.corr_note?`<div class="cnote">${m.corr_note}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderPlayers(){
+  document.getElementById('playCount').textContent=`${allPlayerPreds.length} players`;
+  const g=document.getElementById('playGrid');
+  if(!allPlayerPreds.length){g.innerHTML='<div class="empty"><div class="ei">AFL</div><p>No player predictions yet</p></div>';return}
+  const byGame={};
+  for(const p of allPlayerPreds) byGame[p.game]=(byGame[p.game]||[]).concat(p);
+  g.innerHTML=Object.entries(byGame).map(([game,players])=>`
+    <div class="predcard" style="margin-bottom:10px">
+      <div class="pgame">${game}</div>
+      <div class="pplayers">
+        ${players.map(p=>`<div class="pp">
+          <span class="pp-name">${p.name} <span style="color:var(--mu);font-size:11px">(${p.team})</span></span>
+          <span class="pp-pred">${p.predicted_disposals} disposals</span>
+          <span class="pp-rsn">${p.reasoning}</span>
+        </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function renderAll(){
+  document.getElementById('allCount').textContent=`${allLegs.length} found`;
+  const tb=document.getElementById('allBody');
+  if(!allLegs.length){tb.innerHTML='<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--mu)">No value legs found</td></tr>';return}
+  tb.innerHTML=allLegs.map(l=>`
+    <tr>
+      <td style="font-weight:500">${l.player}</td>
+      <td><span class="tag ${l.market}">${l.market}</span></td>
+      <td style="color:var(--mu);font-size:12px">${l.game_label}</td>
+      <td style="font-family:'DM Mono',monospace">${l.line||'—'}</td>
+      <td style="font-family:'DM Mono',monospace">$${l.over_odds}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--tl)">${l.estimated_prob}%</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--gr)">+${l.edge}%</td>
+      <td><span class="conf-b ${l.confidence}">${l.confidence}</span></td>
+      <td style="font-size:12px;color:var(--mu);line-height:1.5">${l.reasoning}</td>
+    </tr>`).join('');
+}
+</script>
+</body>
+</html>
